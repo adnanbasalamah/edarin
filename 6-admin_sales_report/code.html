@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Edarin - Sales Performance Report</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;600;700;900&family=JetBrains+Mono:wght@500&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@100..900&family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed": "#001b3d",
+                        "tertiary": "#003731",
+                        "surface-tint": "#2a5ea5",
+                        "primary-fixed-dim": "#a9c7ff",
+                        "surface-dim": "#dadadc",
+                        "on-tertiary-container": "#53c7b7",
+                        "surface-container": "#eeeef0",
+                        "secondary-fixed": "#8cfb8d",
+                        "on-error-container": "#93000a",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#67d9c9",
+                        "secondary-fixed-dim": "#70de74",
+                        "primary": "#003063",
+                        "on-secondary-fixed": "#002204",
+                        "on-tertiary-fixed-variant": "#005048",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-container": "#89f88a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#005048",
+                        "surface-container-low": "#f3f3f6",
+                        "error-container": "#ffdad6",
+                        "primary-fixed": "#d6e3ff",
+                        "background": "#f9f9fc",
+                        "outline": "#737782",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#00201c",
+                        "on-surface": "#1a1c1e",
+                        "inverse-surface": "#2f3133",
+                        "primary-container": "#00468c",
+                        "tertiary-fixed": "#85f6e5",
+                        "on-secondary-fixed-variant": "#005315",
+                        "on-primary-fixed-variant": "#00468c",
+                        "inverse-primary": "#a9c7ff",
+                        "surface-container-high": "#e8e8ea",
+                        "on-surface-variant": "#424751",
+                        "on-error": "#ffffff",
+                        "surface-container-highest": "#e2e2e5",
+                        "on-secondary-container": "#007321",
+                        "secondary": "#006e1f",
+                        "inverse-on-surface": "#f0f0f3",
+                        "error": "#ba1a1a",
+                        "surface-bright": "#f9f9fc",
+                        "on-primary-container": "#8cb6ff",
+                        "on-background": "#1a1c1e",
+                        "surface-variant": "#e2e2e5",
+                        "surface": "#f9f9fc",
+                        "outline-variant": "#c2c6d2"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "base": "4px",
+                        "margin-desktop": "32px",
+                        "max-width": "1440px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["IBM Plex Sans"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["IBM Plex Sans"],
+                        "label-sm": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "title-md": ["IBM Plex Sans"],
+                        "headline-lg-mobile": ["IBM Plex Sans"]
+                    },
+                    "fontSize": {
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #f9f9fc;
+            font-family: 'Inter', sans-serif;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-on-background">
+<!-- Sidebar Navigation Shell -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-surface-container-low dark:bg-surface-dim border-r border-outline-variant dark:border-outline flex flex-col py-6 px-4 z-50">
+<div class="mb-10 flex items-center gap-3 px-2">
+<img alt="Edarin Logo" class="w-10 h-10 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAx_rkwmKG4Vg3ViUpflEMgWo84UDBFvsGsbQeEWQxe5rfRPoaWT6xd--4cBARi6YrVuKaOtxVKfzmHHR4lMd6uzAvI0pEN4Kq7gpMW2zydtf6jf2tliA-LWcPukPHqNUuWq4sNegXn3UPrQaNZzP2dfMSCtl2rXbXq_05Mn0a6g5UWMNQ6Xr9VyBRQ1W4mrifVKF0NgxPEHDpw8qn-O2EWSHmUmXG4xIu2UrZ4gFBqvjgezbAIVCqogUMd_VeNGtGr8pz0eKxmQ5_L"/>
+<div>
+<h1 class="font-headline-lg text-[24px] font-bold text-primary dark:text-primary-fixed-dim leading-none">Edarin</h1>
+<p class="text-[10px] font-medium text-on-surface-variant tracking-wider uppercase">Distribution System</p>
+</div>
+</div>
+<nav class="flex-1 space-y-1 overflow-y-auto scrollbar-hide">
+<a class="flex items-center gap-3 px-4 py-3 font-body-md text-body-md font-semibold text-on-surface-variant dark:text-on-surface-variant hover:text-primary hover:bg-surface-container-high dark:hover:bg-surface-container transition-all duration-200 cursor-pointer active:scale-95" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 font-body-md text-body-md font-semibold text-on-surface-variant dark:text-on-surface-variant hover:text-primary hover:bg-surface-container-high dark:hover:bg-surface-container transition-all duration-200 cursor-pointer active:scale-95" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span>Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 font-body-md text-body-md font-semibold text-on-surface-variant dark:text-on-surface-variant hover:text-primary hover:bg-surface-container-high dark:hover:bg-surface-container transition-all duration-200 cursor-pointer active:scale-95" href="#">
+<span class="material-symbols-outlined">person</span>
+<span>Sales Person</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 font-body-md text-body-md font-semibold text-on-surface-variant dark:text-on-surface-variant hover:text-primary hover:bg-surface-container-high dark:hover:bg-surface-container transition-all duration-200 cursor-pointer active:scale-95" href="#">
+<span class="material-symbols-outlined">store</span>
+<span>Stores</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 font-body-md text-body-md font-bold text-primary dark:text-primary-fixed-dim bg-primary-fixed dark:bg-primary-container border-r-4 border-primary transition-all duration-200 cursor-pointer active:scale-95" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">assessment</span>
+<span>Reports</span>
+</a>
+</nav>
+<div class="mt-auto pt-6 border-t border-outline-variant">
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined">account_circle</span>
+</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Admin User</p>
+<p class="text-xs text-on-surface-variant">System Manager</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 right-0 w-[calc(100%-16rem)] h-16 bg-surface dark:bg-background border-b border-outline-variant dark:border-outline flex justify-between items-center px-8 z-40">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-6">
+<a class="font-title-md text-title-md text-primary dark:text-primary-fixed-dim font-bold" href="#">Reports</a>
+<a class="font-title-md text-title-md text-on-surface-variant dark:text-on-surface-variant hover:text-primary transition-colors" href="#">Analytics</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 hover:bg-surface-container-highest dark:hover:bg-surface-variant rounded-full transition-all duration-300 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 hover:bg-surface-container-highest dark:hover:bg-surface-variant rounded-full transition-all duration-300 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button class="p-2 hover:bg-surface-container-highest dark:hover:bg-surface-variant rounded-full transition-all duration-300 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">help</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-16 min-h-screen">
+<div class="max-w-[1440px] mx-auto p-8 space-y-8">
+<!-- Breadcrumbs & Header Section -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div class="space-y-1">
+<nav class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="hover:text-primary cursor-pointer">Reports</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-primary font-bold">Sales Report</span>
+</nav>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Sales Performance Report</h2>
+</div>
+<!-- Filters & Actions Bar -->
+<div class="flex items-center gap-3 bg-surface-container-low p-1.5 rounded-xl border border-outline-variant">
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant text-[20px]">calendar_today</span>
+<select class="pl-10 pr-10 py-2 bg-surface-container-lowest border-none rounded-lg text-sm font-semibold text-on-surface focus:ring-2 focus:ring-primary-container cursor-pointer appearance-none">
+<option selected="">Today</option>
+<option>Yesterday</option>
+<option>Last 7 Days</option>
+<option>This Month</option>
+<option>Custom Range</option>
+</select>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+<button class="flex items-center gap-2 bg-primary-container text-on-primary-container px-6 py-2 rounded-lg font-semibold text-sm hover:opacity-90 active:scale-95 transition-all shadow-sm">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                        Download CSV
+                    </button>
+</div>
+</div>
+<!-- Bento Summary Statistics -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
+<p class="text-on-surface-variant text-sm font-medium">Total Sales</p>
+<h3 class="text-2xl font-bold text-on-surface mt-1">Rp 128.450.000</h3>
+<div class="flex items-center gap-1 text-secondary text-xs font-bold mt-2">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+                        +12.5% from yesterday
+                    </div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
+<p class="text-on-surface-variant text-sm font-medium">Total Returns</p>
+<h3 class="text-2xl font-bold text-error mt-1">Rp 2.140.000</h3>
+<div class="flex items-center gap-1 text-on-surface-variant text-xs font-bold mt-2">
+<span class="material-symbols-outlined text-[14px]">history</span>
+                        1.6% return rate
+                    </div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
+<p class="text-on-surface-variant text-sm font-medium">Net Revenue</p>
+<h3 class="text-2xl font-bold text-primary mt-1">Rp 126.310.000</h3>
+<div class="flex items-center gap-1 text-secondary text-xs font-bold mt-2">
+<span class="material-symbols-outlined text-[14px]">payments</span>
+                        Processed & Validated
+                    </div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-shadow">
+<p class="text-on-surface-variant text-sm font-medium">Active Sales People</p>
+<h3 class="text-2xl font-bold text-on-surface mt-1">24 Persons</h3>
+<div class="flex items-center gap-1 text-tertiary text-xs font-bold mt-2">
+<span class="material-symbols-outlined text-[14px]">groups</span>
+                        98% attendance
+                    </div>
+</div>
+</div>
+<!-- Detailed Report Table Grouped by Sales Person -->
+<div class="space-y-6">
+<!-- Sales Person Group 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<!-- Group Header -->
+<div class="bg-surface-container-low px-6 py-4 flex items-center justify-between border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-primary">BP</div>
+<div>
+<h4 class="font-bold text-on-surface">Budi Pratama</h4>
+<p class="text-xs text-on-surface-variant">Senior Area Sales Executive</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="text-right">
+<p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Total Net Sales</p>
+<p class="text-lg font-bold text-primary">Rp 42.500.000</p>
+</div>
+<button class="w-8 h-8 flex items-center justify-center hover:bg-surface-container-high rounded-full transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Detailed List -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-lowest">
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase">Store Name</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Sales Value (Rp)</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Return Value (Rp)</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-4 font-medium text-on-surface">Jaya Mart South</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface">15.000.000</td>
+<td class="px-6 py-4 text-right font-body-md text-error">500.000</td>
+<td class="px-6 py-4 text-right">
+<span class="px-2 py-1 bg-secondary/10 text-secondary text-[11px] font-bold rounded uppercase tracking-tighter">Completed</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-4 font-medium text-on-surface">IndoRetail Central</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface">20.500.000</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface-variant">0</td>
+<td class="px-6 py-4 text-right">
+<span class="px-2 py-1 bg-secondary/10 text-secondary text-[11px] font-bold rounded uppercase tracking-tighter">Completed</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-4 font-medium text-on-surface">Family Grocery Store</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface">7.500.000</td>
+<td class="px-6 py-4 text-right font-body-md text-error">0</td>
+<td class="px-6 py-4 text-right">
+<span class="px-2 py-1 bg-secondary/10 text-secondary text-[11px] font-bold rounded uppercase tracking-tighter">Completed</span>
+</td>
+</tr>
+</tbody>
+<tfoot class="bg-surface-container-lowest">
+<tr class="font-bold">
+<td class="px-6 py-4 text-on-surface-variant">Summary for Budi Pratama</td>
+<td class="px-6 py-4 text-right text-on-surface">43.000.000</td>
+<td class="px-6 py-4 text-right text-error">500.000</td>
+<td class="px-6 py-4 text-right text-primary">Net: Rp 42.500.000</td>
+</tr>
+</tfoot>
+</table>
+</div>
+</div>
+<!-- Sales Person Group 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<!-- Group Header -->
+<div class="bg-surface-container-low px-6 py-4 flex items-center justify-between border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed flex items-center justify-center font-bold text-tertiary">SA</div>
+<div>
+<h4 class="font-bold text-on-surface">Siti Aminah</h4>
+<p class="text-xs text-on-surface-variant">Area Sales Associate</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="text-right">
+<p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Total Net Sales</p>
+<p class="text-lg font-bold text-primary">Rp 28.110.000</p>
+</div>
+<button class="w-8 h-8 flex items-center justify-center hover:bg-surface-container-high rounded-full transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Detailed List -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-lowest">
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase">Store Name</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Sales Value (Rp)</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Return Value (Rp)</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant border-b border-outline-variant uppercase text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-4 font-medium text-on-surface">Toko Makmur Jaya</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface">12.250.000</td>
+<td class="px-6 py-4 text-right font-body-md text-error">1.250.000</td>
+<td class="px-6 py-4 text-right">
+<span class="px-2 py-1 bg-secondary/10 text-secondary text-[11px] font-bold rounded uppercase tracking-tighter">Completed</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="px-6 py-4 font-medium text-on-surface">Cahaya Supermarket</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface">17.110.000</td>
+<td class="px-6 py-4 text-right font-body-md text-on-surface-variant">0</td>
+<td class="px-6 py-4 text-right">
+<span class="px-2 py-1 bg-primary-fixed text-primary text-[11px] font-bold rounded uppercase tracking-tighter">In Progress</span>
+</td>
+</tr>
+</tbody>
+<tfoot class="bg-surface-container-lowest">
+<tr class="font-bold">
+<td class="px-6 py-4 text-on-surface-variant">Summary for Siti Aminah</td>
+<td class="px-6 py-4 text-right text-on-surface">29.360.000</td>
+<td class="px-6 py-4 text-right text-error">1.250.000</td>
+<td class="px-6 py-4 text-right text-primary">Net: Rp 28.110.000</td>
+</tr>
+</tfoot>
+</table>
+</div>
+</div>
+<!-- Sales Person Group 3 (Compact) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<div class="bg-surface-container-low px-6 py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center font-bold text-on-secondary-fixed">RA</div>
+<div>
+<h4 class="font-bold text-on-surface">Rian Adhi</h4>
+<p class="text-xs text-on-surface-variant">Logistics Coordinator</p>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="text-right">
+<p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Total Net Sales</p>
+<p class="text-lg font-bold text-primary">Rp 55.700.000</p>
+</div>
+<button class="w-8 h-8 flex items-center justify-center hover:bg-surface-container-high rounded-full transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Pagination / Info -->
+<div class="flex items-center justify-between pt-4 pb-12 border-t border-outline-variant">
+<p class="text-on-surface-variant text-sm">Showing 1-10 of 24 Sales Personnel</p>
+<div class="flex items-center gap-2">
+<button class="p-2 border border-outline-variant rounded-lg hover:bg-surface-container hover:text-primary transition-all disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="w-10 h-10 bg-primary-container text-on-primary-container rounded-lg font-bold">1</button>
+<button class="w-10 h-10 hover:bg-surface-container-high rounded-lg font-bold text-on-surface-variant transition-all">2</button>
+<button class="w-10 h-10 hover:bg-surface-container-high rounded-lg font-bold text-on-surface-variant transition-all">3</button>
+<button class="p-2 border border-outline-variant rounded-lg hover:bg-surface-container hover:text-primary transition-all">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // Simple micro-interaction for the group headers
+        document.querySelectorAll('.material-symbols-outlined').forEach(icon => {
+            if (icon.innerText === 'expand_more') {
+                icon.parentElement.addEventListener('click', () => {
+                    const group = icon.closest('.rounded-xl');
+                    const tableContainer = group.querySelector('.overflow-x-auto');
+                    if (tableContainer) {
+                        const isHidden = tableContainer.classList.contains('hidden');
+                        if (isHidden) {
+                            tableContainer.classList.remove('hidden');
+                            icon.style.transform = 'rotate(0deg)';
+                        } else {
+                            tableContainer.classList.add('hidden');
+                            icon.style.transform = 'rotate(-90deg)';
+                        }
+                    }
+                    icon.style.transition = 'transform 0.3s ease';
+                });
+            }
+        });
+
+        // Sticky header transparency on scroll
+        const header = document.querySelector('header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 20) {
+                header.classList.add('shadow-md');
+                header.style.backgroundColor = 'rgba(249, 249, 252, 0.95)';
+                header.style.backdropFilter = 'blur(8px)';
+            } else {
+                header.classList.remove('shadow-md');
+                header.style.backgroundColor = '';
+                header.style.backdropFilter = '';
+            }
+        });
+    </script>
+</body></html>
