@@ -19,7 +19,9 @@ function app() {
         distributors: [],
         showProductForm: false,
         showDistributorForm: false,
-        productForm: {},
+        productForm: { name: '', price: '', unit: '' },
+        productFormError: '',
+        savingProduct: false,
         storeForm: {},
         storeImageFile: null,
         storeImagePreview: null,
@@ -797,21 +799,42 @@ function app() {
         editProduct(product) {
             this.productForm = { ...product };
             this.showProductForm = true;
+            this.productFormError = '';
+            this.savingProduct = false;
         },
 
         async createProduct() {
+            this.savingProduct = true;
+            this.productFormError = '';
             const result = await this.api('/products', {
                 method: 'POST',
                 body: JSON.stringify(this.productForm),
             });
             if (result && result.status === 201) {
                 this.showProductForm = false;
-                this.productForm = {};
+                this.productForm = { name: '', price: '', unit: '' };
+                this.savingProduct = false;
                 await this.loadProducts();
+            } else if (result && result.data) {
+                this.savingProduct = false;
+                if (typeof result.data === 'object' && result.data.message) {
+                    this.productFormError = result.data.message;
+                } else if (typeof result.data === 'object' && result.data.error) {
+                    this.productFormError = result.data.error;
+                } else if (result.status === 400) {
+                    this.productFormError = 'Validasi gagal. Periksa kembali input.';
+                } else {
+                    this.productFormError = 'Gagal menyimpan product. Silakan coba lagi. (Status: ' + result.status + ')';
+                }
+            } else {
+                this.savingProduct = false;
+                this.productFormError = 'Gagal menyimpan product. Periksa koneksi internet Anda.';
             }
         },
 
         async updateProduct() {
+            this.savingProduct = true;
+            this.productFormError = '';
             const { id, ...data } = this.productForm;
             const result = await this.api('/products/' + id, {
                 method: 'PUT',
@@ -819,8 +842,23 @@ function app() {
             });
             if (result && result.status === 200) {
                 this.showProductForm = false;
-                this.productForm = {};
+                this.productForm = { name: '', price: '', unit: '' };
+                this.savingProduct = false;
                 await this.loadProducts();
+            } else if (result && result.data) {
+                this.savingProduct = false;
+                if (typeof result.data === 'object' && result.data.message) {
+                    this.productFormError = result.data.message;
+                } else if (typeof result.data === 'object' && result.data.error) {
+                    this.productFormError = result.data.error;
+                } else if (result.status === 400) {
+                    this.productFormError = 'Validasi gagal. Periksa kembali input.';
+                } else {
+                    this.productFormError = 'Gagal menyimpan product. Silakan coba lagi. (Status: ' + result.status + ')';
+                }
+            } else {
+                this.savingProduct = false;
+                this.productFormError = 'Gagal menyimpan product. Periksa koneksi internet Anda.';
             }
         },
 

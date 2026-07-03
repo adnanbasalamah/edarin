@@ -348,7 +348,7 @@
                 <div x-show="isLoggedIn && currentRoute === 'products'">
                     <div class="mb-4 flex items-center justify-between">
                         <h2 class="text-lg font-bold font-heading text-[#1a1c1e]">Product</h2>
-                        <button @click="showProductForm = true; productForm = {}" class="flex min-h-[44px] items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-white hover:bg-primary-dark">
+                        <button @click="showProductForm = true; productForm = { name: '', price: '', unit: '' }; productFormError = ''; savingProduct = false" class="flex min-h-[44px] items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-white hover:bg-primary-dark">
                             <span>+</span>
                             <span>Tambah Product</span>
                         </button>
@@ -397,15 +397,22 @@
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-sm font-medium text-[#424751]">Harga</label>
-                                    <input type="number" x-model="productForm.price" required min="0" class="min-h-[44px] w-full rounded border border-[#c2c6d2] px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                    <input type="number" x-model.number="productForm.price" required min="0" class="min-h-[44px] w-full rounded border border-[#c2c6d2] px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-sm font-medium text-[#424751]">Satuan</label>
                                     <input type="text" x-model="productForm.unit" required class="min-h-[44px] w-full rounded border border-[#c2c6d2] px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 </div>
+                                <div x-show="productFormError" class="rounded bg-[#ffdad6] px-3 py-2 text-sm text-[#93000a]" x-text="productFormError"></div>
                                 <div class="flex gap-3">
                                     <button type="button" @click="showProductForm = false" class="flex-1 min-h-[44px] rounded border border-[#c2c6d2] text-sm font-medium text-[#424751] hover:bg-[#f3f3f6]">Batal</button>
-                                    <button type="submit" class="flex-1 min-h-[44px] rounded bg-primary text-sm font-medium text-white hover:bg-primary-dark">Simpan</button>
+                                    <button type="submit" :disabled="savingProduct" class="flex-1 min-h-[44px] rounded bg-primary text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50">
+                                        <span x-show="!savingProduct">Simpan</span>
+                                        <span x-show="savingProduct" class="flex items-center justify-center gap-2">
+                                            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                                            Menyimpan...
+                                        </span>
+                                    </button>
                                 </div>
                             </form>
                         </div>
