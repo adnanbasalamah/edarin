@@ -208,8 +208,35 @@
                 </div>
 
                 <div x-show="isLoggedIn && currentRoute === 'dashboard'">
-                    <div x-show="statsLoading" class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <template x-for="i in 4" :key="i">
+                    <!-- Dashboard Date Filter Bar -->
+                    <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#e2e2e5] shadow-sm">
+                        <div>
+                            <h2 class="text-xl font-bold font-heading text-[#1a1c1e]">Ringkasan Operasional</h2>
+                            <p class="text-xs text-[#424751]">Filter data performa penjualan dan distribusi produk per periode.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button @click="dashboardPeriod='today'; loadStats()" 
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                                    :class="dashboardPeriod === 'today' ? 'bg-primary text-white' : 'bg-[#f3f3f6] text-[#424751] hover:bg-[#e2e2e5]'">Hari Ini</button>
+                            <button @click="dashboardPeriod='week'; loadStats()" 
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                                    :class="dashboardPeriod === 'week' ? 'bg-primary text-white' : 'bg-[#f3f3f6] text-[#424751] hover:bg-[#e2e2e5]'">7 Hari Terakhir</button>
+                            <button @click="dashboardPeriod='month'; loadStats()" 
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                                    :class="dashboardPeriod === 'month' ? 'bg-primary text-white' : 'bg-[#f3f3f6] text-[#424751] hover:bg-[#e2e2e5]'">Bulan Ini</button>
+                            <button @click="dashboardPeriod='all'; loadStats()" 
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                                    :class="dashboardPeriod === 'all' ? 'bg-primary text-white' : 'bg-[#f3f3f6] text-[#424751] hover:bg-[#e2e2e5]'">Semua Tanggal</button>
+                            <div class="flex items-center gap-1 ml-1" x-show="dashboardPeriod === 'custom' || dashboardPeriod === 'today'">
+                                <input type="date" x-model="dashboardDateFrom" @change="dashboardPeriod='custom'; loadStats()" class="px-2 py-1 bg-[#f3f3f6] border border-[#c2c6d2] rounded text-xs">
+                                <span class="text-xs text-[#424751]">-</span>
+                                <input type="date" x-model="dashboardDateTo" @change="dashboardPeriod='custom'; loadStats()" class="px-2 py-1 bg-[#f3f3f6] border border-[#c2c6d2] rounded text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="statsLoading" class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                        <template x-for="i in 6" :key="i">
                             <div class="animate-pulse rounded-xl bg-white p-6 border border-[#e2e2e5]">
                                 <div class="h-8 w-8 rounded-xl bg-[#e2e2e5] mb-4"></div>
                                 <div class="h-3 w-24 rounded bg-[#e2e2e5]"></div>
@@ -217,48 +244,271 @@
                             </div>
                         </template>
                     </div>
-                    <div x-show="!statsLoading" class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <div class="bg-white border border-[#e2e2e5] p-6 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
-                            <div class="flex justify-between items-start mb-4">
+
+                    <!-- System Alerts / Early Warning Panel -->
+                    <div x-show="!statsLoading && systemAlerts.length > 0" class="mb-6 rounded-xl bg-white border border-[#e2e2e5] p-4 shadow-sm">
+                        <div class="flex items-center justify-between mb-3 border-b border-[#e2e2e5] pb-2">
+                            <h4 class="text-sm font-bold font-heading text-[#1a1c1e] flex items-center gap-2">
+                                <span>🔔</span> Peringatan Operasional Otomatis (Early Warnings)
+                            </h4>
+                            <span class="text-xs font-mono font-bold bg-[#ffdad6] text-[#93000a] px-2.5 py-0.5 rounded-full" x-text="systemAlerts.length + ' Alert'"></span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <template x-for="(alt, idx) in systemAlerts" :key="idx">
+                                <div class="p-3 rounded-lg border text-xs flex flex-col justify-between"
+                                     :class="{
+                                         'bg-[#ffdad6]/30 border-danger/30 text-[#93000a]': alt.type === 'danger',
+                                         'bg-[#fff3cd]/50 border-[#856404]/30 text-[#856404]': alt.type === 'warning',
+                                         'bg-[#d6e3ff]/30 border-primary/30 text-primary': alt.type === 'info'
+                                     }">
+                                    <div class="flex items-start gap-2 mb-2">
+                                        <span class="text-base" x-text="alt.icon"></span>
+                                        <div>
+                                            <p class="font-bold text-[#1a1c1e]" x-text="alt.title"></p>
+                                            <p class="text-[11px] text-[#424751] mt-0.5" x-text="alt.message"></p>
+                                        </div>
+                                    </div>
+                                    <button @click="navigate(alt.actionPath)" class="self-end text-[10px] font-bold text-primary hover:underline flex items-center gap-1">
+                                        <span x-text="alt.actionText"></span> ›
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-show="!statsLoading" class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                        <!-- Card 1: Total Sales -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
                                 <div class="p-2 bg-[#d6e3ff] rounded-xl">
                                     <span class="text-lg">💰</span>
                                 </div>
                                 <span x-show="stats.returnBadge" class="text-xs font-medium flex items-center bg-[#e8f5e9] text-[#006e1f] px-2 py-1 rounded-lg" x-text="stats.returnBadge"></span>
                             </div>
-                            <p class="text-xs font-medium text-[#424751] uppercase tracking-wider font-mono">Total Sales (IDR)</p>
-                            <h3 class="mt-1 text-2xl font-bold font-heading text-[#1a1c1e]" x-text="'Rp ' + Number(stats.totalSalesIdr).toLocaleString('id-ID')"></h3>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Total Sales (IDR)</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="'Rp ' + Number(stats.totalSalesIdr).toLocaleString('id-ID')"></h3>
                         </div>
-                        <div class="bg-white border border-[#e2e2e5] p-6 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
-                            <div class="flex justify-between items-start mb-4">
+
+                        <!-- Card 2: Kunjungan Toko Hari Ini -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
+                                <div class="p-2 bg-[#d6e3ff] rounded-xl">
+                                    <span class="text-lg">🚚</span>
+                                </div>
+                                <span class="text-[10px] font-bold bg-[#e8f5e9] text-[#006e1f] px-2 py-0.5 rounded-lg" 
+                                      x-text="stats.stores > 0 ? Math.round((stats.todayVisitedStores / stats.stores) * 100) + '%' : '0%'"></span>
+                            </div>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Toko Dikunjungi Hari Ini</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="stats.todayVisitedStores + ' / ' + stats.stores + ' Toko'"></h3>
+                        </div>
+
+                        <!-- Card 3: Barang Disebarkan Hari Ini -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
+                                <div class="p-2 bg-[#d6e3ff] rounded-xl">
+                                    <span class="text-lg">📦</span>
+                                </div>
+                                <span class="text-[10px] font-bold bg-[#f3f3f6] text-[#424751] px-2 py-0.5 rounded-lg">Hari Ini</span>
+                            </div>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Barang Disebarkan Hari Ini</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="stats.todayDistributedQty + ' pcs'"></h3>
+                        </div>
+
+                        <!-- Card 4: Total Sales Person -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
                                 <div class="p-2 bg-[#d6e3ff] rounded-xl">
                                     <span class="text-lg">👥</span>
                                 </div>
                                 <span class="text-xs font-medium text-[#424751] flex items-center bg-[#f3f3f6] px-2 py-1 rounded-lg">Aktif</span>
                             </div>
-                            <p class="text-xs font-medium text-[#424751] uppercase tracking-wider font-mono">Total Sales Person</p>
-                            <h3 class="mt-1 text-2xl font-bold font-heading text-[#1a1c1e]" x-text="stats.distributors"></h3>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Total Sales Person</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="stats.distributors"></h3>
                         </div>
-                        <div class="bg-white border border-[#e2e2e5] p-6 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
-                            <div class="flex justify-between items-start mb-4">
+
+                        <!-- Card 5: Total Store -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
                                 <div class="p-2 bg-[#d6e3ff] rounded-xl">
                                     <span class="text-lg">🏪</span>
                                 </div>
                             </div>
-                            <p class="text-xs font-medium text-[#424751] uppercase tracking-wider font-mono">Total Store</p>
-                            <h3 class="mt-1 text-2xl font-bold font-heading text-[#1a1c1e]" x-text="stats.stores"></h3>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Total Store</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="stats.stores"></h3>
                         </div>
-                        <div class="bg-white border border-[#e2e2e5] p-6 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
-                            <div class="flex justify-between items-start mb-4">
+
+                        <!-- Card 6: Return Rate -->
+                        <div class="bg-white border border-[#e2e2e5] p-5 rounded-xl shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                            <div class="flex justify-between items-start mb-3">
                                 <div class="p-2 bg-[#ffdad6] rounded-xl">
                                     <span class="text-lg">↩️</span>
                                 </div>
                                 <span x-show="stats.returnRate > 5" class="text-xs font-medium flex items-center bg-[#ffdad6] text-[#93000a] px-2 py-1 rounded-lg" x-text="stats.returnRate + '%'"></span>
                                 <span x-show="stats.returnRate <= 5 && stats.returnRate >= 0" class="text-xs font-medium flex items-center bg-[#e8f5e9] text-[#006e1f] px-2 py-1 rounded-lg" x-text="stats.returnRate + '%'"></span>
                             </div>
-                            <p class="text-xs font-medium text-[#424751] uppercase tracking-wider font-mono">Return Rate</p>
-                            <h3 class="mt-1 text-2xl font-bold font-heading text-[#1a1c1e]" x-text="stats.returnRate + '%'"></h3>
+                            <p class="text-[10px] font-medium text-[#424751] uppercase tracking-wider font-mono">Return Rate</p>
+                            <h3 class="mt-1 text-xl font-bold font-heading text-[#1a1c1e]" x-text="stats.returnRate + '%'"></h3>
                         </div>
                     </div>
+
+                    <!-- Production Planning & Leaderboard Section -->
+                    <div class="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Production Planning Card -->
+                        <div class="lg:col-span-6 bg-white rounded-xl border border-[#e2e2e5] p-6 shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h4 class="text-base font-bold font-heading text-[#1a1c1e]">🏭 Rekomendasi Produksi Harian</h4>
+                                    <p class="text-xs text-[#424751]">Estimasi kebutuhan produksi besok (+15% safety buffer).</p>
+                                </div>
+                                <span class="px-2 py-1 bg-[#d6e3ff] text-primary text-xs font-bold rounded-lg font-mono">7-Day Avg</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs">
+                                    <thead class="bg-[#f3f3f6] text-[#424751] uppercase font-mono">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left">Produk</th>
+                                            <th class="px-3 py-2 text-right">Rata-rata/Hari</th>
+                                            <th class="px-3 py-2 text-center">Tren</th>
+                                            <th class="px-3 py-2 text-right text-primary">Rekomendasi Besok</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-[#e2e2e5]">
+                                        <template x-for="p in productionPlanning" :key="p.id">
+                                            <tr class="hover:bg-[#f9f9fc]">
+                                                <td class="px-3 py-2.5 font-semibold text-[#1a1c1e]" x-text="p.name"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono" x-text="p.avg_daily + ' ' + p.unit"></td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    <span class="font-bold text-xs flex items-center justify-center gap-1" :class="p.trendClass">
+                                                        <span x-text="p.trend"></span>
+                                                        <span x-text="p.trendText"></span>
+                                                    </span>
+                                                </td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold text-primary text-sm" x-text="p.recommended + ' ' + p.unit"></td>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="productionPlanning.length === 0">
+                                            <td colspan="4" class="px-3 py-4 text-center text-[#424751]">Belum ada data produksi.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Leaderboard Sales Person -->
+                        <div class="lg:col-span-6 bg-white rounded-xl border border-[#e2e2e5] p-6 shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h4 class="text-base font-bold font-heading text-[#1a1c1e]">🏆 Ranking Sales Person</h4>
+                                    <p class="text-xs text-[#424751]">Urutan penjualan bersih tertinggi per sales person.</p>
+                                </div>
+                                <a href="#setoran" @click.prevent="navigate('setoran')" class="text-xs text-primary font-bold hover:underline">Lihat Setoran ›</a>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs">
+                                    <thead class="bg-[#f3f3f6] text-[#424751] uppercase font-mono">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left">Rank</th>
+                                            <th class="px-3 py-2 text-left">Sales Person</th>
+                                            <th class="px-3 py-2 text-right">Penjualan Bersih</th>
+                                            <th class="px-3 py-2 text-center">Setoran</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-[#e2e2e5]">
+                                        <template x-for="d in distributorLeaderboard" :key="d.distributor_id">
+                                            <tr class="hover:bg-[#f9f9fc]">
+                                                <td class="px-3 py-2.5 font-bold font-mono">
+                                                    <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px]"
+                                                          :class="d.rank === 1 ? 'bg-[#fff3cd] text-[#856404]' : d.rank === 2 ? 'bg-[#e2e2e5] text-[#424751]' : 'bg-[#f3f3f6] text-[#737782]'"
+                                                          x-text="'#' + d.rank"></span>
+                                                </td>
+                                                <td class="px-3 py-2.5 font-semibold text-[#1a1c1e]" x-text="d.name"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold text-primary" x-text="'Rp ' + Number(d.total_sales).toLocaleString('id-ID')"></td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                          :class="d.status === 'lunas' ? 'bg-[#e8f5e9] text-[#006e1f]' : d.status === 'sebagian' ? 'bg-[#fff3cd] text-[#856404]' : 'bg-[#ffdad6] text-[#93000a]'"
+                                                          x-text="d.status === 'lunas' ? 'Lunas' : d.status === 'sebagian' ? 'Sebagian' : 'Belum'"></span>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="distributorLeaderboard.length === 0">
+                                            <td colspan="4" class="px-3 py-4 text-center text-[#424751]">Belum ada data sales person.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                    <!-- Global Map & Cashflow Summary Row -->
+                    <div class="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Global Map -->
+                        <div class="lg:col-span-8 bg-white rounded-xl border border-[#e2e2e5] p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h4 class="text-base font-bold font-heading text-[#1a1c1e] flex items-center gap-2">
+                                        <span>🗺️</span> Peta Sebaran Toko & Outlet
+                                    </h4>
+                                    <p class="text-xs text-[#424751]">Lokasi geografis toko dan pemetaan area penjualan.</p>
+                                </div>
+                                <a href="#stores" @click.prevent="navigate('stores')" class="text-xs text-primary font-bold hover:underline">Kelola Toko ›</a>
+                            </div>
+                            <div id="dashboard-global-map" class="h-72 w-full rounded-lg border border-[#e2e2e5]"></div>
+                        </div>
+
+                        <!-- Cashflow & Collection Card -->
+                        <div class="lg:col-span-4 bg-white rounded-xl border border-[#e2e2e5] p-6 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-base font-bold font-heading text-[#1a1c1e] mb-1 flex items-center gap-2">
+                                    <span>💵</span> Ringkasan Arus Kas
+                                </h4>
+                                <p class="text-xs text-[#424751] mb-4">Penyerahan tunai vs sisa piutang tertagih.</p>
+                                
+                                <div class="space-y-3">
+                                    <div class="p-3 bg-[#e8f5e9]/60 border border-[#006e1f]/20 rounded-lg">
+                                        <span class="text-[11px] text-[#424751] block font-medium">Uang Kas Diterima</span>
+                                        <span class="text-lg font-bold text-[#006e1f] font-mono" x-text="'Rp ' + Number(cashflowSummary.cash_collected).toLocaleString('id-ID')"></span>
+                                    </div>
+                                    <div class="p-3 bg-[#ffdad6]/40 border border-danger/20 rounded-lg">
+                                        <span class="text-[11px] text-[#424751] block font-medium">Sisa Piutang (Outstanding)</span>
+                                        <span class="text-lg font-bold text-danger font-mono" x-text="'Rp ' + Number(cashflowSummary.outstanding).toLocaleString('id-ID')"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-[#e2e2e5]">
+                                <div class="flex justify-between items-center text-xs mb-1">
+                                    <span class="text-[#424751] font-medium">Tingkat Penagihan (Collection Rate)</span>
+                                    <span class="font-bold text-primary" x-text="cashflowSummary.collection_rate + '%'"></span>
+                                </div>
+                                <div class="h-2 w-full bg-[#e2e2e5] rounded-full overflow-hidden">
+                                    <div class="h-full bg-primary rounded-full" :style="'width:' + Math.min(100, cashflowSummary.collection_rate) + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daily Sales Pattern Bar Chart -->
+                    <div class="mb-8 bg-white rounded-xl border border-[#e2e2e5] p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h4 class="text-base font-bold font-heading text-[#1a1c1e] flex items-center gap-2">
+                                    <span>📊</span> Pola Hari Penjualan (Daily Sales Pattern)
+                                </h4>
+                                <p class="text-xs text-[#424751]">Omzet bersih per hari dalam seminggu untuk analisis hari tersibuk.</p>
+                            </div>
+                            <div class="px-3 py-1.5 bg-[#e5eeff] text-primary text-xs font-bold rounded-lg border border-primary/20">
+                                🌟 Hari Terlaris: <span class="font-extrabold" x-text="bestSalesDay"></span>
+                            </div>
+                        </div>
+                        <div class="h-36 flex items-end gap-3 px-2 pt-4">
+                            <template x-for="dp in dailySalesPattern" :key="dp.day_name">
+                                <div class="flex-1 flex flex-col items-center gap-1">
+                                    <span class="text-[10px] text-[#424751] font-mono font-bold" x-text="dp.total_sales > 0 ? 'Rp ' + (Math.round(dp.total_sales / 1000)) + 'k' : '—'"></span>
+                                    <div class="w-full rounded-t transition-all duration-300"
+                                         :class="dp.day_name === bestSalesDay ? 'bg-primary' : 'bg-[#d6e3ff] hover:bg-primary/70'"
+                                         :style="'height:' + Math.max(8, (dp.total_sales / (Math.max(...dailySalesPattern.map(d => d.total_sales), 1))) * 100) + '%'"></div>
+                                    <span class="text-[11px] font-semibold" :class="dp.day_name === bestSalesDay ? 'text-primary font-bold' : 'text-[#424751]'" x-text="dp.day_name"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div class="lg:col-span-8 space-y-6">
                             <div class="rounded-xl bg-white border border-[#e2e2e5] overflow-hidden shadow-sm">
@@ -341,6 +591,127 @@
                                     </template>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Setoran Pengedar View -->
+                <div x-show="isLoggedIn && currentRoute === 'setoran'">
+                    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold font-heading text-[#1a1c1e]">Setoran Pengedar</h2>
+                            <p class="text-xs text-[#424751]">Kelola dan verifikasi penyerahan uang hasil penjualan dari sales person.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="date" x-model="setoranDate" @change="loadSetoranData()" class="px-3 py-2 bg-white border border-[#c2c6d2] rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="text" x-model="setoranSearch" placeholder="Cari pengedar..." class="px-3 py-2 bg-white border border-[#c2c6d2] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        </div>
+                    </div>
+
+                    <!-- Summary Cards for Setoran -->
+                    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div class="rounded-xl border border-[#e2e2e5] bg-white p-5 shadow-sm">
+                            <p class="text-xs font-mono font-medium text-[#424751] uppercase">Total Tagihan Setoran</p>
+                            <h3 class="mt-1 text-2xl font-bold font-heading text-primary" 
+                                x-text="'Rp ' + Number(setoranSummaryList.reduce((sum, i) => sum + i.amount_due, 0)).toLocaleString('id-ID')"></h3>
+                        </div>
+                        <div class="rounded-xl border border-[#e2e2e5] bg-white p-5 shadow-sm">
+                            <p class="text-xs font-mono font-medium text-[#424751] uppercase">Total Uang Disetor</p>
+                            <h3 class="mt-1 text-2xl font-bold font-heading text-[#006e1f]" 
+                                x-text="'Rp ' + Number(setoranSummaryList.reduce((sum, i) => sum + i.amount_paid, 0)).toLocaleString('id-ID')"></h3>
+                        </div>
+                        <div class="rounded-xl border border-[#e2e2e5] bg-white p-5 shadow-sm">
+                            <p class="text-xs font-mono font-medium text-[#424751] uppercase">Sisa Tagihan (Outstanding)</p>
+                            <h3 class="mt-1 text-2xl font-bold font-heading text-danger" 
+                                x-text="'Rp ' + Number(Math.max(0, setoranSummaryList.reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0))).toLocaleString('id-ID')"></h3>
+                        </div>
+                    </div>
+
+                    <!-- Table Setoran -->
+                    <div class="overflow-x-auto rounded-xl border border-[#e2e2e5] bg-white shadow-sm">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="bg-[#f3f3f6] text-left text-xs font-mono font-medium text-[#424751] uppercase">
+                                    <th class="px-6 py-4">Sales Person</th>
+                                    <th class="px-6 py-4 text-center">Disebarkan</th>
+                                    <th class="px-6 py-4 text-center">Terjual</th>
+                                    <th class="px-6 py-4 text-center">Retur</th>
+                                    <th class="px-6 py-4 text-right">Tagihan Setoran</th>
+                                    <th class="px-6 py-4 text-right">Uang Disetor</th>
+                                    <th class="px-6 py-4 text-center">Status</th>
+                                    <th class="px-6 py-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#e2e2e5]">
+                                <template x-for="item in setoranSummaryList" :key="item.distributor_id">
+                                    <tr class="hover:bg-[#f9f9fc] transition-colors">
+                                        <td class="px-6 py-4 font-bold text-[#1a1c1e]" x-text="item.distributor_name"></td>
+                                        <td class="px-6 py-4 text-center font-mono text-xs" x-text="item.distributed_qty + ' pcs'"></td>
+                                        <td class="px-6 py-4 text-center font-mono text-xs text-[#006e1f] font-bold" x-text="item.sold_qty + ' pcs'"></td>
+                                        <td class="px-6 py-4 text-center font-mono text-xs text-danger" x-text="item.return_qty + ' pcs'"></td>
+                                        <td class="px-6 py-4 text-right font-mono text-primary font-bold" x-text="'Rp ' + Number(item.amount_due).toLocaleString('id-ID')"></td>
+                                        <td class="px-6 py-4 text-right font-mono text-[#006e1f] font-bold" x-text="'Rp ' + Number(item.amount_paid).toLocaleString('id-ID')"></td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-bold"
+                                                  :class="{
+                                                      'bg-[#e8f5e9] text-[#006e1f]': item.status === 'lunas',
+                                                      'bg-[#fff3cd] text-[#856404]': item.status === 'sebagian',
+                                                      'bg-[#ffdad6] text-[#93000a]': item.status === 'belum'
+                                                  }"
+                                                  x-text="item.status === 'lunas' ? '✅ Lunas' : item.status === 'sebagian' ? '⚠️ Sebagian' : '❌ Belum Setor'"></span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center whitespace-nowrap">
+                                            <button @click="openSetoranModal(item)" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary-dark transition-colors shadow-sm">
+                                                Catat / Edit Setoran
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="setoranSummaryList.length === 0">
+                                    <td colspan="8" class="px-6 py-8 text-center text-sm text-[#424751]">Tidak ada data sales person.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Modal Setoran Form -->
+                    <div x-show="showSetoranModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="showSetoranModal = false">
+                        <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+                            <h3 class="mb-4 text-lg font-bold font-heading text-[#1a1c1e]">Catat Setoran Uang</h3>
+                            <form @submit.prevent="saveSetoran" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Sales Person</label>
+                                    <input type="text" x-model="setoranForm.distributor_name" disabled class="w-full rounded border border-[#c2c6d2] px-3 py-2 text-sm bg-[#f3f3f6] font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Tanggal Setoran</label>
+                                    <input type="date" x-model="setoranForm.setoran_date" required class="w-full rounded border border-[#c2c6d2] px-3 py-2 text-sm focus:border-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Total Tagihan Setoran (Hasil Nota)</label>
+                                    <div class="p-3 bg-[#d6e3ff]/40 rounded-lg text-primary font-bold text-lg font-mono" x-text="'Rp ' + Number(setoranForm.amount_due).toLocaleString('id-ID')"></div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Jumlah Uang Disetor (IDR)</label>
+                                    <input type="number" min="0" x-model.number="setoranForm.amount_paid" required class="w-full rounded border border-[#c2c6d2] px-3 py-2 text-sm font-mono font-bold focus:border-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Status Setoran</label>
+                                    <select x-model="setoranForm.status" class="w-full rounded border border-[#c2c6d2] px-3 py-2 text-sm font-medium focus:border-primary">
+                                        <option value="lunas">✅ Lunas</option>
+                                        <option value="sebagian">⚠️ Sebagian</option>
+                                        <option value="belum">❌ Belum Setor</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-[#424751] mb-1">Catatan / Keterangan</label>
+                                    <textarea x-model="setoranForm.notes" rows="2" placeholder="Contoh: Disetor via transfer BCA / Tunai di kasir" class="w-full rounded border border-[#c2c6d2] px-3 py-2 text-sm focus:border-primary"></textarea>
+                                </div>
+                                <div class="flex gap-3 pt-2">
+                                    <button type="button" @click="showSetoranModal = false" class="flex-1 py-2.5 rounded border border-[#c2c6d2] text-sm font-medium text-[#424751] hover:bg-[#f3f3f6]">Batal</button>
+                                    <button type="submit" :disabled="savingSetoran" class="flex-1 py-2.5 rounded bg-primary text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50">Simpan Setoran</button>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -625,9 +996,9 @@
                                     <nav class="flex items-center gap-2 text-[#424751] text-[11px] font-mono uppercase tracking-wider">
                                         <span class="text-primary font-bold">Reports</span>
                                         <span class="text-[14px]">›</span>
-                                        <span class="text-primary font-bold" x-text="currentRoute === 'reports/product-report' ? 'Product Report' : 'Sales Report'"></span>
+                                        <span class="text-primary font-bold" x-text="currentRoute === 'reports/product-report' ? 'Product Report' : currentRoute === 'reports/product-matrix' ? 'Matriks Produk per Toko' : 'Sales Report'"></span>
                                     </nav>
-                                    <h2 class="text-2xl font-bold font-heading text-[#1a1c1e]" x-text="currentRoute === 'reports/product-report' ? 'Product Report' : 'Sales Performance Report'"></h2>
+                                    <h2 class="text-2xl font-bold font-heading text-[#1a1c1e]" x-text="currentRoute === 'reports/product-report' ? 'Product Report' : currentRoute === 'reports/product-matrix' ? 'Matriks Produk per Toko' : 'Sales Performance Report'"></h2>
                                 </div>
                                 <!-- Filters & Actions -->
                                 <div class="flex items-center gap-3 bg-[#f3f3f6] p-1.5 rounded-xl border border-[#e2e2e5]">
@@ -753,6 +1124,118 @@
                                                 </tr>
                                             </tbody>
                                         </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Product-Location Matrix Report -->
+                            <div x-show="currentRoute === 'reports/product-matrix'">
+                                <div x-show="reportLoading" class="text-center py-8">
+                                    <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto"></div>
+                                </div>
+                                <div x-show="!reportLoading" class="space-y-6">
+                                    <!-- Opportunities & Warnings Panel -->
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <!-- Expansion Opportunities -->
+                                        <div class="bg-white border border-[#e2e2e5] rounded-xl p-5 shadow-sm">
+                                            <h4 class="font-bold font-heading text-[#1a1c1e] text-sm mb-3 flex items-center gap-2">
+                                                <span>💡</span> Peluang Ekspansi Produk (Belum Pernah Dipasok)
+                                            </h4>
+                                            <div class="space-y-2">
+                                                <template x-for="(op, idx) in productMatrixData.opportunities" :key="idx">
+                                                    <div class="p-2.5 bg-[#e8f5e9]/50 border border-[#006e1f]/20 rounded-lg text-xs flex justify-between items-center">
+                                                        <div>
+                                                            <span class="font-bold text-[#1a1c1e]" x-text="op.store_name"></span>
+                                                            <span class="text-[#424751]"> → belum dikirim </span>
+                                                            <span class="font-bold text-primary" x-text="op.product_name"></span>
+                                                        </div>
+                                                        <span class="text-[10px] font-bold bg-[#006e1f] text-white px-2 py-0.5 rounded">Peluang</span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!productMatrixData.opportunities || productMatrixData.opportunities.length === 0">
+                                                    <p class="text-xs text-[#424751] py-2">Semua produk sudah terdistribusi dengan baik.</p>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <!-- Return Risk Warning -->
+                                        <div class="bg-white border border-[#e2e2e5] rounded-xl p-5 shadow-sm">
+                                            <h4 class="font-bold font-heading text-danger text-sm mb-3 flex items-center gap-2">
+                                                <span>⚠️</span> Peringatan Retur Tinggi (>15%)
+                                            </h4>
+                                            <div class="space-y-2">
+                                                <template x-for="(hr, idx) in productMatrixData.highReturns" :key="idx">
+                                                    <div class="p-2.5 bg-[#ffdad6]/40 border border-danger/20 rounded-lg text-xs flex justify-between items-center">
+                                                        <div>
+                                                            <span class="font-bold text-[#1a1c1e]" x-text="hr.store_name"></span>
+                                                            <span class="text-[#424751]"> (</span>
+                                                            <span class="font-semibold text-[#1a1c1e]" x-text="hr.product_name"></span>
+                                                            <span class="text-[#424751]">)</span>
+                                                        </div>
+                                                        <span class="font-mono font-bold text-danger" x-text="hr.return_rate + '% Retur'"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!productMatrixData.highReturns || productMatrixData.highReturns.length === 0">
+                                                    <p class="text-xs text-[#424751] py-2">Tidak ada tingkat retur tinggi berlebih.</p>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Filter & Search Bar -->
+                                    <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-[#e2e2e5]">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm font-bold text-[#1a1c1e]">Matriks Penjualan Toko × Produk</span>
+                                        </div>
+                                        <input type="text" x-model="matrixStoreSearch" placeholder="Cari nama toko..." 
+                                               class="px-3 py-1.5 bg-[#f3f3f6] border border-[#c2c6d2] rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 w-56">
+                                    </div>
+
+                                    <!-- Matrix Heatmap Table -->
+                                    <div class="bg-white border border-[#e2e2e5] rounded-xl overflow-hidden shadow-sm">
+                                        <div class="overflow-x-auto">
+                                            <table class="w-full text-xs">
+                                                <thead class="bg-[#f3f3f6] text-[#424751] uppercase font-mono border-b border-[#e2e2e5]">
+                                                    <tr>
+                                                        <th class="px-4 py-3 text-left sticky left-0 bg-[#f3f3f6] z-10 min-w-[160px]">Toko / Outlet</th>
+                                                        <template x-for="p in productMatrixData.products" :key="p.id">
+                                                            <th class="px-3 py-3 text-center min-w-[110px]" x-text="p.name"></th>
+                                                        </template>
+                                                        <th class="px-4 py-3 text-right min-w-[120px]">Total Revenue</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-[#e2e2e5]">
+                                                    <template x-for="s in productMatrixData.stores" :key="s.store_id">
+                                                        <tr class="hover:bg-[#f9f9fc] transition-colors">
+                                                            <td class="px-4 py-3 font-semibold text-[#1a1c1e] sticky left-0 bg-white border-r border-[#e2e2e5]">
+                                                                <p x-text="s.store_name"></p>
+                                                                <p class="text-[10px] text-[#424751] font-normal" x-text="s.store_owner"></p>
+                                                            </td>
+                                                            <template x-for="p in productMatrixData.products" :key="p.id">
+                                                                <td class="px-3 py-3 text-center font-mono">
+                                                                    <div x-show="s.products[p.name]?.sold_qty > 0">
+                                                                        <span class="inline-block px-2 py-0.5 rounded font-bold"
+                                                                              :class="s.products[p.name].sold_qty >= 50 ? 'bg-[#006e1f] text-white' : 'bg-[#e8f5e9] text-[#006e1f]'"
+                                                                              x-text="s.products[p.name].sold_qty + ' ' + (p.unit || 'pcs')"></span>
+                                                                        <div x-show="s.products[p.name]?.return_qty > 0" class="text-[10px] text-danger font-semibold mt-0.5" x-text="'(' + s.products[p.name].return_qty + ' retur)'"></div>
+                                                                    </div>
+                                                                    <div x-show="!s.products[p.name] || (s.products[p.name].sold_qty === 0 && s.products[p.name].return_qty === 0)">
+                                                                        <span class="text-[#c2c6d2]">—</span>
+                                                                    </div>
+                                                                    <div x-show="s.products[p.name]?.sold_qty === 0 && s.products[p.name]?.return_qty > 0">
+                                                                        <span class="px-2 py-0.5 rounded bg-[#ffdad6] text-danger font-bold text-[10px]" x-text="s.products[p.name].return_qty + ' retur'"></span>
+                                                                    </div>
+                                                                </td>
+                                                            </template>
+                                                            <td class="px-4 py-3 text-right font-mono font-bold text-primary text-xs" x-text="'Rp ' + Number(s.total_revenue).toLocaleString('id-ID')"></td>
+                                                        </tr>
+                                                    </template>
+                                                    <tr x-show="productMatrixData.stores.length === 0">
+                                                        <td :colspan="productMatrixData.products.length + 2" class="px-6 py-8 text-center text-sm text-[#424751]">Belum ada data toko.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

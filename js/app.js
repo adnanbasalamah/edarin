@@ -11,8 +11,12 @@ function app() {
         pageTitle: '',
         loginError: '',
         loginLoading: false,
-        form: { username: '', password: '' },
-        stats: { products: 0, stores: 0, distributors: 0, todaySales: 0, totalSalesIdr: 0, returnRate: 0, returnBadge: '' },
+        stats: { products: 0, stores: 0, distributors: 0, todaySales: 0, totalSalesIdr: 0, returnRate: 0, returnBadge: '', todayVisitedStores: 0, todayDistributedQty: 0 },
+        systemAlerts: [],
+        dailySalesPattern: [],
+        bestSalesDay: 'Sabtu',
+        cashflowSummary: { total_due: 0, cash_collected: 0, outstanding: 0, collection_rate: 100 },
+        _dashboardMapRef: null,
         statsLoading: true,
         products: [],
         stores: [],
@@ -69,18 +73,33 @@ function app() {
         performanceSortDir: 'asc',
         performanceMap: null,
         expandedMenus: { reports: true },
+        setorans: JSON.parse(localStorage.getItem('edarin_setorans') || '{}'),
+        setoranDate: new Date().toISOString().slice(0, 10),
+        setoranPeriod: 'today',
+        setoranSearch: '',
+        showSetoranModal: false,
+        setoranForm: { distributor_id: '', distributor_name: '', setoran_date: '', amount_due: 0, amount_paid: 0, status: 'lunas', notes: '' },
+        savingSetoran: false,
+        dashboardPeriod: 'today',
+        dashboardDateFrom: new Date().toISOString().slice(0, 10),
+        dashboardDateTo: new Date().toISOString().slice(0, 10),
+        productionPlanning: [],
+        distributorLeaderboard: [],
+        dashboardTransactions: [],
 
         get navItems() {
             if (!this.user) return [];
             if (this.user.role === 'admin') {
                 return [
                     { id: 'dashboard', path: 'dashboard', icon: '📊', label: 'Dashboard' },
+                    { id: 'setoran', path: 'setoran', icon: '💵', label: 'Setoran Pengedar' },
                     { id: 'products', path: 'products', icon: '📦', label: 'Product' },
                     { id: 'stores', path: 'stores', icon: '🏪', label: 'Store' },
                     { id: 'distributors', path: 'distributors', icon: '👥', label: 'Sales Person' },
                     { id: 'reports', path: 'reports/sales-performance', icon: '📈', label: 'Report', children: [
                         { id: 'sales-performance', path: 'reports/sales-performance', label: 'Sales Performance Report' },
                         { id: 'product-report', path: 'reports/product-report', label: 'Product Report' },
+                        { id: 'product-matrix', path: 'reports/product-matrix', label: 'Matriks Produk per Toko' },
                     ] },
                     { id: 'audit', path: 'audit', icon: '📋', label: 'Audit Log' },
                 ];
@@ -202,6 +221,86 @@ function app() {
             }));
         },
 
+        matrixStoreSearch: '',
+        get productMatrixData() {
+            const activeStores = this.stores || [];
+            const activeProducts = this.products || [];
+            const txList = (this.reportTransactions && this.reportTransactions.length > 0) ? this.reportTransactions : this.dashboardTransactions;
+
+            const matrixMap = {};
+            activeStores.forEach(s => {
+                const prodMap = {};
+                activeProducts.forEach(p => {
+                    prodMap[p.name] = { sold_qty: 0, return_qty: 0, revenue: 0 };
+                });
+                matrixMap[s.name] = {
+                    store_id: s.id,
+                    store_name: s.name,
+                    store_owner: s.owner || '',
+                    store_address: s.address || '',
+                    products: prodMap,
+                    total_sold: 0,
+                    total_revenue: 0
+                };
+            });
+
+            txList.forEach(t => {
+                const storeName = t.store_name;
+                const prodName = t.product_name;
+                if (matrixMap[storeName] && matrixMap[storeName].products[prodName]) {
+                    const cell = matrixMap[storeName].products[prodName];
+                    const netQty = t.quantity - t.return_qty;
+                    const price = parseInt(t.product_price || 0);
+
+                    cell.sold_qty += netQty;
+                    cell.return_qty += t.return_qty;
+                    cell.revenue += netQty * price;
+
+                    matrixMap[storeName].total_sold += netQty;
+                    matrixMap[storeName].total_revenue += netQty * price;
+                }
+            });
+
+            let storesList = Object.values(matrixMap);
+            if (this.matrixStoreSearch) {
+                const q = this.matrixStoreSearch.toLowerCase();
+                storesList = storesList.filter(s => s.store_name.toLowerCase().includes(q) || s.store_owner.toLowerCase().includes(q));
+            }
+
+            const opportunities = [];
+            const highReturns = [];
+
+            storesList.forEach(s => {
+                if (s.total_sold > 0) {
+                    activeProducts.forEach(p => {
+                        const cell = s.products[p.name];
+                        if (cell.sold_qty === 0 && cell.return_qty === 0) {
+                            opportunities.push({
+                                store_name: s.store_name,
+                                product_name: p.name,
+                                reason: 'Toko aktif tetapi belum pernah dipasok produk ini'
+                            });
+                        } else if (cell.return_qty > 0 && (cell.return_qty / (cell.sold_qty + cell.return_qty)) > 0.15) {
+                            const pct = ((cell.return_qty / (cell.sold_qty + cell.return_qty)) * 100).toFixed(1);
+                            highReturns.push({
+                                store_name: s.store_name,
+                                product_name: p.name,
+                                return_rate: pct,
+                                return_qty: cell.return_qty
+                            });
+                        }
+                    });
+                }
+            });
+
+            return {
+                stores: storesList,
+                products: activeProducts,
+                opportunities: opportunities.slice(0, 5),
+                highReturns: highReturns.slice(0, 5)
+            };
+        },
+
         get filteredPerformanceStores() {
             if (!this.distributorPerformance?.stores) return [];
             let stores = this.distributorPerformance.stores;
@@ -264,6 +363,7 @@ function app() {
 
             const titles = {
                 dashboard: 'Dashboard',
+                setoran: 'Setoran Pengedar',
                 products: 'Product',
                 stores: 'Store',
                 'store-form': 'Store',
@@ -279,9 +379,14 @@ function app() {
             this.pageTitle = titles[hash] || titles[base] || 'Edarin';
 
             if (base === 'dashboard') {
-                this.filterDateFrom = new Date().toISOString().slice(0, 10);
-                this.filterDateTo = new Date().toISOString().slice(0, 10);
                 this.loadStats();
+            }
+            if (base === 'setoran') {
+                if (this.user?.role !== 'admin') {
+                    window.location.hash = 'sales';
+                    return;
+                }
+                this.loadSetoranData();
             }
             if (base === 'products') this.loadProducts();
             if (base === 'stores') this.loadStores();
@@ -627,33 +732,32 @@ function app() {
                 return;
             }
 
-            let allSuccess = true;
-            for (const [productId, item] of entries) {
-                const saleData = {
-                    client_id: 'sale_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-                    store_id: this.saleForm.store_id,
-                    product_id: parseInt(productId),
-                    quantity: parseInt(item.qty || 0),
-                    return_qty: parseInt(item.return_qty || 0),
-                    sale_date: this.saleForm.sale_date || new Date().toISOString().slice(0, 10),
-                };
+            const sold_items = entries.map(([productId, item]) => ({
+                product_id: parseInt(productId),
+                sold_qty: parseInt(item.qty || 0),
+                returned_qty: parseInt(item.return_qty || 0)
+            }));
 
-                const result = await this.api('/sales', {
-                    method: 'POST',
-                    body: JSON.stringify(saleData),
-                });
-                if (!result || (result.status !== 201 && result.status !== 409)) {
-                    allSuccess = false;
-                }
-            }
+            const visitData = {
+                client_id: 'visit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                store_id: this.saleForm.store_id,
+                visit_date: this.saleForm.sale_date || new Date().toISOString().slice(0, 10),
+                payment_method: 'tunai',
+                sold_items: sold_items
+            };
+
+            const result = await this.api('/visits', {
+                method: 'POST',
+                body: JSON.stringify(visitData),
+            });
 
             this.saleLoading = false;
             this.saleForm.items = {};
 
-            if (allSuccess) {
+            if (result && (result.status === 201 || result.status === 409)) {
                 this.saleFormSuccess = 'Penjualan berhasil disimpan.';
             } else {
-                this.saleFormError = 'Beberapa data gagal disimpan.';
+                this.saleFormError = 'Gagal menyimpan penjualan.';
             }
 
             setTimeout(() => { this.saleFormSuccess = ''; }, 5000);
@@ -761,28 +865,594 @@ function app() {
 
         async loadStats() {
             this.statsLoading = true;
-            const [p, s, d, summary, dashboard] = await Promise.all([
-                this.api('/products'),
-                this.api('/stores'),
-                this.api('/distributors'),
-                this.api('/sales/summary'),
-                this.api('/reports/dashboard'),
+            await Promise.all([
+                this.loadProducts(),
+                this.loadStores(),
+                this.loadDistributors(),
+                this.loadNotas()
             ]);
-            this.stats.products = p?.data?.length ?? 0;
-            this.stats.stores = s?.data?.length ?? 0;
-            this.stats.distributors = d?.data?.length ?? 0;
-            this.stats.totalSalesIdr = summary?.data?.total_sales_idr ?? 0;
-            this.stats.todaySales = summary?.data?.today_sales ?? 0;
-            this.stats.returnRate = summary?.data?.return_rate ?? 0;
-            this.stats.returnBadge = null;
-            if (summary?.data?.return_rate > 5) {
-                this.stats.returnBadge = '⚠️ ' + summary.data.return_rate + '%';
+
+            this.stats.products = this.products.length;
+            this.stats.stores = this.stores.length;
+            this.stats.distributors = this.distributors.filter(d => d.status === 'active').length;
+
+            const today = new Date();
+            let dateFrom = this.dashboardDateFrom;
+            let dateTo = this.dashboardDateTo;
+
+            if (this.dashboardPeriod === 'today') {
+                dateFrom = today.toISOString().slice(0, 10);
+                dateTo = dateFrom;
+            } else if (this.dashboardPeriod === 'week') {
+                const d = new Date(today);
+                d.setDate(d.getDate() - 7);
+                dateFrom = d.toISOString().slice(0, 10);
+                dateTo = today.toISOString().slice(0, 10);
+            } else if (this.dashboardPeriod === 'month') {
+                dateFrom = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+                dateTo = today.toISOString().slice(0, 10);
             }
-            this.topProducts = dashboard?.data?.top_products ?? [];
-            this.topStores = dashboard?.data?.top_stores ?? [];
-            this.returnStores = dashboard?.data?.return_stores ?? [];
-            this.monthlyTrend = dashboard?.data?.monthly_trend ?? [];
+
+            let filteredNotas = this.notas;
+            if (this.dashboardPeriod !== 'all') {
+                filteredNotas = this.notas.filter(n => n.note_date >= dateFrom && n.note_date <= dateTo);
+            }
+
+            const details = await Promise.all(
+                filteredNotas.map(n => this.api('/notas/' + n.id))
+            );
+
+            const storeDistMap = {};
+            this.stores.forEach(s => {
+                if (s.name) storeDistMap[s.name.toLowerCase()] = s.distributor_id;
+            });
+            const distNameMap = {};
+            this.distributors.forEach(d => {
+                if (d.id) distNameMap[d.id] = d.name || d.username || '';
+            });
+
+            const txList = details
+                .filter(d => d && d.status === 200)
+                .flatMap(d => {
+                    let distName = d.data.distributor_name;
+                    let distId = d.data.distributor_id;
+                    if (!distName || !distId) {
+                        distId = storeDistMap[(d.data.store_name || '').toLowerCase()];
+                        distName = distNameMap[distId] || 'Unassigned';
+                    }
+                    return (d.data.items || []).map(item => ({
+                        id: item.id,
+                        nota_id: d.data.id,
+                        sale_date: d.data.note_date,
+                        store_name: d.data.store_name,
+                        distributor_id: distId,
+                        distributor_name: distName,
+                        product_name: item.product_name,
+                        product_price: parseInt(item.price || 0),
+                        quantity: parseInt(item.quantity || 0),
+                        return_qty: parseInt(item.return_qty || 0),
+                    }));
+                });
+
+            this.dashboardTransactions = txList;
+
+            let totalSalesVal = 0;
+            let totalReturnsVal = 0;
+            let totalGrossVal = 0;
+            const productAgg = {};
+            const storeAgg = {};
+
+            txList.forEach(t => {
+                const netQty = t.quantity - t.return_qty;
+                const netSales = netQty * t.product_price;
+                const returnVal = t.return_qty * t.product_price;
+                const grossVal = t.quantity * t.product_price;
+
+                totalSalesVal += netSales;
+                totalReturnsVal += returnVal;
+                totalGrossVal += grossVal;
+
+                if (!productAgg[t.product_name]) {
+                    productAgg[t.product_name] = { name: t.product_name, total_qty: netQty, total_revenue: netSales, unit: 'pcs' };
+                } else {
+                    productAgg[t.product_name].total_qty += netQty;
+                    productAgg[t.product_name].total_revenue += netSales;
+                }
+
+                if (!storeAgg[t.store_name]) {
+                    storeAgg[t.store_name] = { name: t.store_name, total_sales: grossVal, total_return: returnVal };
+                } else {
+                    storeAgg[t.store_name].total_sales += grossVal;
+                    storeAgg[t.store_name].total_return += returnVal;
+                }
+            });
+
+            this.stats.totalSalesIdr = totalSalesVal;
+            this.stats.todaySales = filteredNotas.length;
+            const returnPct = totalGrossVal > 0 ? ((totalReturnsVal / totalGrossVal) * 100).toFixed(1) : '0.0';
+            this.stats.returnRate = returnPct;
+            this.stats.returnBadge = parseFloat(returnPct) > 5 ? '⚠️ ' + returnPct + '%' : null;
+
+            this.topProducts = Object.values(productAgg)
+                .sort((a, b) => b.total_revenue - a.total_revenue)
+                .slice(0, 5);
+
+            this.topStores = Object.values(storeAgg)
+                .sort((a, b) => b.total_sales - a.total_sales)
+                .slice(0, 5);
+
+            this.returnStores = Object.values(storeAgg)
+                .filter(s => s.total_sales > 0 && (s.total_return / s.total_sales) > 0.05)
+                .sort((a, b) => (b.total_return / b.total_sales) - (a.total_return / a.total_sales));
+
+            // Distributor Leaderboard
+            const distAgg = {};
+            txList.forEach(t => {
+                const distKey = t.distributor_name || 'Lainnya';
+                if (!distAgg[distKey]) {
+                    distAgg[distKey] = {
+                        distributor_id: t.distributor_id,
+                        name: distKey,
+                        total_sales: 0,
+                        total_return: 0,
+                        total_gross: 0,
+                        stores: new Set()
+                    };
+                }
+                const netSales = (t.quantity - t.return_qty) * t.product_price;
+                const grossSales = t.quantity * t.product_price;
+                const returnSales = t.return_qty * t.product_price;
+
+                distAgg[distKey].total_sales += netSales;
+                distAgg[distKey].total_gross += grossSales;
+                distAgg[distKey].total_return += returnSales;
+                distAgg[distKey].stores.add(t.store_name);
+            });
+
+            this.distributorLeaderboard = Object.values(distAgg)
+                .sort((a, b) => b.total_sales - a.total_sales)
+                .map((d, index) => {
+                    const returnRate = d.total_gross > 0 ? ((d.total_return / d.total_gross) * 100).toFixed(1) : '0.0';
+                    const setoranKey = `${dateFrom}_${d.distributor_id}`;
+                    const setoran = this.setorans[setoranKey] || {};
+                    const amountPaid = setoran.amount_paid !== undefined ? setoran.amount_paid : 0;
+                    const status = setoran.status || (amountPaid >= d.total_sales && d.total_sales > 0 ? 'lunas' : amountPaid > 0 ? 'sebagian' : 'belum');
+
+                    return {
+                        rank: index + 1,
+                        distributor_id: d.distributor_id,
+                        name: d.name,
+                        total_sales: d.total_sales,
+                        store_count: d.stores.size,
+                        return_rate: returnRate,
+                        amount_paid: amountPaid,
+                        status: status
+                    };
+                });
+
+            // Compute Quick Glance Metrics (Today)
+            const todayStr = today.toISOString().slice(0, 10);
+            const todayNotas = this.notas.filter(n => n.note_date === todayStr);
+            const todayVisitedSet = new Set(todayNotas.map(n => n.store_name));
+            this.stats.todayVisitedStores = todayVisitedSet.size;
+
+            let todayDistQty = 0;
+            if (this.dashboardPeriod === 'today') {
+                txList.forEach(t => { todayDistQty += (t.quantity + t.return_qty); });
+            } else {
+                todayNotas.forEach(n => {
+                    if (n.items) {
+                        n.items.forEach(i => { todayDistQty += (parseInt(i.quantity || 0) + parseInt(i.return_qty || 0)); });
+                    }
+                });
+            }
+            this.stats.todayDistributedQty = todayDistQty;
+
+            // Compute System Alerts (Early Warnings)
+            const alerts = [];
+            const activeDistributors = this.distributors.filter(d => d.status === 'active');
+            const todayActiveDistNames = new Set(txList.filter(t => t.sale_date === todayStr).map(t => t.distributor_name));
+
+            activeDistributors.forEach(d => {
+                const name = d.name || d.username;
+                if (!todayActiveDistNames.has(name) && !todayActiveDistNames.has(d.username)) {
+                    alerts.push({
+                        type: 'warning',
+                        icon: '📝',
+                        title: 'Belum Input Penjualan',
+                        message: `Sales person @${d.username} belum menginput nota penjualan hari ini.`,
+                        actionText: 'Lihat Sales Person',
+                        actionPath: 'distributors'
+                    });
+                }
+            });
+
+            const d7Ago = new Date(today);
+            d7Ago.setDate(d7Ago.getDate() - 7);
+            const d7AgoStr = d7Ago.toISOString().slice(0, 10);
+
+            const storeLatestVisit = {};
+            this.notas.forEach(n => {
+                if (!storeLatestVisit[n.store_name] || n.note_date > storeLatestVisit[n.store_name]) {
+                    storeLatestVisit[n.store_name] = n.note_date;
+                }
+            });
+
+            this.stores.forEach(s => {
+                const lastVisit = storeLatestVisit[s.name];
+                if (!lastVisit || lastVisit < d7AgoStr) {
+                    alerts.push({
+                        type: 'info',
+                        icon: '🏪',
+                        title: 'Toko Belum Dikunjungi',
+                        message: `Toko "${s.name}" belum dikunjungi dalam 7 hari terakhir.`,
+                        actionText: 'Detail Toko',
+                        actionPath: 'store-detail/' + s.id
+                    });
+                }
+            });
+
+            (this.distributorLeaderboard || []).forEach(d => {
+                if (d.status !== 'lunas' && d.total_sales > d.amount_paid) {
+                    const outstanding = d.total_sales - d.amount_paid;
+                    alerts.push({
+                        type: 'danger',
+                        icon: '💳',
+                        title: 'Setoran Belum Lunas',
+                        message: `Sales @${d.name} memiliki sisa tagihan setoran Rp ${Number(outstanding).toLocaleString('id-ID')}.`,
+                        actionText: 'Verifikasi Setoran',
+                        actionPath: 'setoran'
+                    });
+                }
+            });
+
+            this.systemAlerts = alerts.slice(0, 6);
+
+            // Compute Day-of-Week Sales Pattern
+            const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const dayMap = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+            txList.forEach(t => {
+                if (t.sale_date) {
+                    const d = new Date(t.sale_date);
+                    const dayIdx = d.getDay();
+                    dayMap[dayIdx] += (t.quantity - t.return_qty) * t.product_price;
+                }
+            });
+
+            let maxDaySales = -1;
+            let bestDayIndex = 6;
+            const patternList = [1, 2, 3, 4, 5, 6, 0].map(idx => {
+                const sales = dayMap[idx];
+                if (sales > maxDaySales) {
+                    maxDaySales = sales;
+                    bestDayIndex = idx;
+                }
+                return {
+                    day_name: dayNames[idx],
+                    total_sales: sales
+                };
+            });
+
+            this.dailySalesPattern = patternList;
+            this.bestSalesDay = dayNames[bestDayIndex];
+
+            // Compute Cashflow & Collection Summary
+            let cashCollected = 0;
+            let totalDue = 0;
+
+            (this.distributorLeaderboard || []).forEach(d => {
+                totalDue += d.total_sales;
+                cashCollected += (d.amount_paid || 0);
+            });
+
+            const outstanding = Math.max(0, totalDue - cashCollected);
+            const collectionRate = totalDue > 0 ? ((cashCollected / totalDue) * 100).toFixed(1) : '100.0';
+
+            this.cashflowSummary = {
+                total_due: totalDue,
+                cash_collected: cashCollected,
+                outstanding: outstanding,
+                collection_rate: collectionRate
+            };
+
+            this.computeProductionPlanning();
             this.statsLoading = false;
+
+            this.$nextTick(() => {
+                this.initDashboardGlobalMap();
+            });
+        },
+
+        initDashboardGlobalMap() {
+            const el = document.getElementById('dashboard-global-map');
+            if (!el || !this.stores || this.stores.length === 0) return;
+            if (el._leaflet_id) {
+                if (this._dashboardMapRef) {
+                    this._dashboardMapRef.remove();
+                    this._dashboardMapRef = null;
+                }
+                el._leaflet_id = null;
+            }
+
+            const validStores = this.stores.filter(s => s.latitude && s.longitude);
+            if (validStores.length === 0) return;
+
+            const map = L.map('dashboard-global-map').setView([parseFloat(validStores[0].latitude), parseFloat(validStores[0].longitude)], 12);
+            this._dashboardMapRef = map;
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            const bounds = [];
+            const returnStoreNames = new Set((this.returnStores || []).map(s => s.name));
+
+            validStores.forEach(s => {
+                const lat = parseFloat(s.latitude);
+                const lng = parseFloat(s.longitude);
+                bounds.push([lat, lng]);
+
+                const isHighReturn = returnStoreNames.has(s.name);
+                const popupContent = `
+                    <div style="font-family:sans-serif; padding:4px;">
+                        <strong style="font-size:13px; color:#1a1c1e;">${s.name}</strong><br/>
+                        <span style="font-size:11px; color:#424751;">Pemilik: ${s.owner || '-'}</span><br/>
+                        <span style="font-size:11px; color:${isHighReturn ? '#93000a' : '#006e1f'}; font-weight:bold;">
+                            ${isHighReturn ? '⚠️ High Return Store' : '✅ Performa Baik'}
+                        </span><br/>
+                        <a href="#store-detail/${s.id}" style="font-size:11px; color:#0061a4; font-weight:bold;">Detail Toko ›</a>
+                    </div>
+                `;
+                L.marker([lat, lng]).addTo(map).bindPopup(popupContent);
+            });
+
+            if (bounds.length > 1) {
+                map.fitBounds(bounds, { padding: [30, 30] });
+            }
+            setTimeout(() => map.invalidateSize(), 300);
+        },
+
+        computeProductionPlanning() {
+            const today = new Date();
+            const d7 = new Date(today);
+            d7.setDate(d7.getDate() - 7);
+            const dateFrom7 = d7.toISOString().slice(0, 10);
+
+            const d3 = new Date(today);
+            d3.setDate(d3.getDate() - 3);
+            const dateFrom3 = d3.toISOString().slice(0, 10);
+
+            const prodMap = {};
+            this.products.forEach(p => {
+                prodMap[p.name] = {
+                    id: p.id,
+                    name: p.name,
+                    unit: p.unit || 'pcs',
+                    total_7d: 0,
+                    total_3d: 0
+                };
+            });
+
+            this.dashboardTransactions.forEach(t => {
+                if (prodMap[t.product_name]) {
+                    const totalQty = t.quantity + t.return_qty;
+                    prodMap[t.product_name].total_7d += totalQty;
+                    if (t.sale_date >= dateFrom3) {
+                        prodMap[t.product_name].total_3d += totalQty;
+                    }
+                }
+            });
+
+            this.productionPlanning = Object.values(prodMap).map(p => {
+                const avg7 = Math.ceil(p.total_7d / 7);
+                const avg3 = Math.ceil(p.total_3d / 3);
+                let trend = '➡️';
+                let trendText = 'Stabil';
+                let trendClass = 'text-primary';
+
+                if (avg3 > avg7 * 1.1) {
+                    trend = '📈';
+                    trendText = 'Meningkat';
+                    trendClass = 'text-[#006e1f]';
+                } else if (avg3 < avg7 * 0.9) {
+                    trend = '📉';
+                    trendText = 'Menurun';
+                    trendClass = 'text-danger';
+                }
+
+                const recommended = Math.ceil((avg7 || 10) * 1.15);
+
+                return {
+                    id: p.id,
+                    name: p.name,
+                    unit: p.unit,
+                    avg_daily: avg7,
+                    trend: trend,
+                    trendText: trendText,
+                    trendClass: trendClass,
+                    recommended: recommended
+                };
+            });
+        },
+
+        async loadSetoranData() {
+            this.reportLoading = true;
+            await Promise.all([
+                this.loadProducts(),
+                this.loadStores(),
+                this.loadDistributors(),
+                this.loadNotas()
+            ]);
+
+            const today = new Date();
+            let dateFrom = this.setoranDate;
+            let dateTo = this.setoranDate;
+
+            if (this.setoranPeriod === 'week') {
+                const d = new Date(today);
+                d.setDate(d.getDate() - 7);
+                dateFrom = d.toISOString().slice(0, 10);
+                dateTo = today.toISOString().slice(0, 10);
+            } else if (this.setoranPeriod === 'month') {
+                dateFrom = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+                dateTo = today.toISOString().slice(0, 10);
+            }
+
+            let filteredNotas = this.notas;
+            if (this.setoranPeriod !== 'all') {
+                filteredNotas = this.notas.filter(n => n.note_date >= dateFrom && n.note_date <= dateTo);
+            }
+
+            const details = await Promise.all(
+                filteredNotas.map(n => this.api('/notas/' + n.id))
+            );
+
+            const storeDistMap = {};
+            this.stores.forEach(s => {
+                if (s.name) storeDistMap[s.name.toLowerCase()] = s.distributor_id;
+            });
+            const distNameMap = {};
+            this.distributors.forEach(d => {
+                if (d.id) distNameMap[d.id] = d.name || d.username || '';
+            });
+
+            const distMap = {};
+            this.distributors.forEach(d => {
+                if (d.status === 'active') {
+                    distMap[d.id] = {
+                        distributor_id: d.id,
+                        distributor_name: d.name || d.username,
+                        distributed_qty: 0,
+                        sold_qty: 0,
+                        return_qty: 0,
+                        amount_due: 0,
+                        notes_count: 0
+                    };
+                }
+            });
+
+            details.forEach(d => {
+                if (d && d.status === 200) {
+                    let distId = d.data.distributor_id || storeDistMap[(d.data.store_name || '').toLowerCase()];
+                    if (!distId && d.data.distributor_name) {
+                        const found = this.distributors.find(x => (x.name || x.username) === d.data.distributor_name);
+                        if (found) distId = found.id;
+                    }
+                    if (distId && distMap[distId]) {
+                        const target = distMap[distId];
+                        target.notes_count += 1;
+                        (d.data.items || []).forEach(item => {
+                            const q = parseInt(item.quantity || 0);
+                            const r = parseInt(item.return_qty || 0);
+                            const p = parseInt(item.price || 0);
+
+                            target.distributed_qty += (q + r);
+                            target.sold_qty += (q - r);
+                            target.return_qty += r;
+                            target.amount_due += (q - r) * p;
+                        });
+                    }
+                }
+            });
+
+            this.dashboardTransactions = details.flatMap(d => (d && d.data?.items) ? d.data.items.map(i => ({
+                distributor_id: d.data.distributor_id,
+                distributor_name: d.data.distributor_name,
+                product_name: i.product_name,
+                product_price: parseInt(i.price || 0),
+                quantity: parseInt(i.quantity || 0),
+                return_qty: parseInt(i.return_qty || 0),
+                sale_date: d.data.note_date
+            })) : []);
+
+            this.reportLoading = false;
+        },
+
+        get setoranSummaryList() {
+            const activeDists = this.distributors.filter(d => d.status === 'active');
+            const distMap = {};
+            activeDists.forEach(d => {
+                distMap[d.id] = {
+                    distributor_id: d.id,
+                    distributor_name: d.name || d.username,
+                    distributed_qty: 0,
+                    sold_qty: 0,
+                    return_qty: 0,
+                    amount_due: 0
+                };
+            });
+
+            (this.dashboardTransactions || []).forEach(t => {
+                if (t.distributor_id && distMap[t.distributor_id]) {
+                    const item = distMap[t.distributor_id];
+                    item.distributed_qty += (t.quantity + t.return_qty);
+                    item.sold_qty += (t.quantity - t.return_qty);
+                    item.return_qty += t.return_qty;
+                    item.amount_due += (t.quantity - t.return_qty) * t.product_price;
+                }
+            });
+
+            let results = Object.values(distMap).map(item => {
+                const key = `${this.setoranDate}_${item.distributor_id}`;
+                const saved = this.setorans[key] || {};
+                const amountPaid = saved.amount_paid !== undefined ? saved.amount_paid : 0;
+                const status = saved.status || (amountPaid >= item.amount_due && item.amount_due > 0 ? 'lunas' : amountPaid > 0 ? 'sebagian' : 'belum');
+
+                return {
+                    ...item,
+                    setoran_date: this.setoranDate,
+                    amount_paid: amountPaid,
+                    status: status,
+                    notes: saved.notes || ''
+                };
+            });
+
+            if (this.setoranSearch) {
+                const q = this.setoranSearch.toLowerCase();
+                results = results.filter(r => r.distributor_name.toLowerCase().includes(q));
+            }
+
+            return results;
+        },
+
+        openSetoranModal(item) {
+            this.setoranForm = {
+                distributor_id: item.distributor_id,
+                distributor_name: item.distributor_name,
+                setoran_date: item.setoran_date || this.setoranDate,
+                amount_due: item.amount_due,
+                amount_paid: item.amount_paid !== undefined ? item.amount_paid : item.amount_due,
+                status: item.status || 'lunas',
+                notes: item.notes || ''
+            };
+            this.showSetoranModal = true;
+        },
+
+        async saveSetoran() {
+            this.savingSetoran = true;
+            const key = `${this.setoranForm.setoran_date}_${this.setoranForm.distributor_id}`;
+            this.setorans[key] = {
+                distributor_id: this.setoranForm.distributor_id,
+                setoran_date: this.setoranForm.setoran_date,
+                amount_due: this.setoranForm.amount_due,
+                amount_paid: Number(this.setoranForm.amount_paid),
+                status: this.setoranForm.status,
+                notes: this.setoranForm.notes,
+                updated_at: new Date().toISOString()
+            };
+
+            localStorage.setItem('edarin_setorans', JSON.stringify(this.setorans));
+
+            this.api('/setorans', {
+                method: 'POST',
+                body: JSON.stringify(this.setoranForm)
+            }).catch(() => {});
+
+            this.savingSetoran = false;
+            this.showSetoranModal = false;
+            await this.loadStats();
         },
 
         async loadProducts() {
