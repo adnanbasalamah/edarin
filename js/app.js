@@ -831,9 +831,13 @@ function app() {
         async doLogin() {
             this.loginLoading = true;
             this.loginError = '';
+            const payload = {
+                username: (this.form.username || '').trim(),
+                password: (this.form.password || '').trim()
+            };
             const result = await this.api('/auth/login', {
                 method: 'POST',
-                body: JSON.stringify(this.form),
+                body: JSON.stringify(payload),
             });
 
             if (!result) {
