@@ -10,7 +10,7 @@ function app() {
         token: localStorage.getItem('edarin_token') || '',
         pageTitle: '',
         loginError: '',
-        loginLoading: false,
+        form: { username: '', password: '' },
         stats: { products: 0, stores: 0, distributors: 0, todaySales: 0, totalSalesIdr: 0, returnRate: 0, returnBadge: '', todayVisitedStores: 0, todayDistributedQty: 0 },
         systemAlerts: [],
         dailySalesPattern: [],
@@ -833,8 +833,8 @@ function app() {
             this.loginError = '';
             try {
                 const payload = {
-                    username: (this.form.username || '').trim(),
-                    password: (this.form.password || '').trim()
+                    username: (this.form?.username || '').trim(),
+                    password: (this.form?.password || '').trim()
                 };
                 const result = await this.api('/auth/login', {
                     method: 'POST',
