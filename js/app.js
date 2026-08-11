@@ -1659,7 +1659,6 @@ function app() {
         async updateStore() {
             const { id, created_at, updated_at, image, ...rest } = this.storeForm;
             const data = new FormData();
-            data.append('_method', 'PUT');
             const allowedFields = ['name', 'owner', 'address', 'phone', 'latitude', 'longitude'];
             for (const key of allowedFields) {
                 const value = rest[key];
@@ -1675,7 +1674,7 @@ function app() {
             const url = API_BASE + '/stores/' + id;
 
             try {
-                const res = await fetch(url, { method: 'POST', headers, body: data });
+                const res = await fetch(url, { method: 'PUT', headers, body: data });
                 let json = null;
                 try { json = await res.json(); } catch {}
                 if (res.status === 200) {
