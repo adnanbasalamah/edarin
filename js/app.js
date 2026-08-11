@@ -116,13 +116,16 @@ function app() {
         },
 
         get filteredStores() {
-            if (!this.storeSearch) return this.stores;
-            const q = this.storeSearch.toLowerCase();
-            return this.stores.filter(s =>
-                (s.name || '').toLowerCase().includes(q) ||
-                (s.owner || '').toLowerCase().includes(q) ||
-                (s.phone || '').toLowerCase().includes(q)
-            );
+            let list = this.stores;
+            if (this.storeSearch) {
+                const q = this.storeSearch.toLowerCase();
+                list = list.filter(s =>
+                    (s.name || '').toLowerCase().includes(q) ||
+                    (s.owner || '').toLowerCase().includes(q) ||
+                    (s.phone || '').toLowerCase().includes(q)
+                );
+            }
+            return [...list].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
         },
 
         get saleFilteredStores() {
@@ -213,11 +216,11 @@ function app() {
                 const price = parseInt(t.product_price || 0);
                 p.total_qty += qty;
                 p.total_return_qty += ret;
-                p.total_sales_value += (qty - ret) * price;
+                p.total_sales_value += qty * price;
             });
             return Object.values(productMap).map(p => ({
                 ...p,
-                return_rate: p.total_qty > 0 ? ((p.total_return_qty / p.total_qty) * 100).toFixed(1) : '0.0',
+                return_rate: (p.total_qty + p.total_return_qty) > 0 ? ((p.total_return_qty / (p.total_qty + p.total_return_qty)) * 100).toFixed(1) : '0.0',
             }));
         },
 
@@ -249,15 +252,16 @@ function app() {
                 const prodName = t.product_name;
                 if (matrixMap[storeName] && matrixMap[storeName].products[prodName]) {
                     const cell = matrixMap[storeName].products[prodName];
-                    const netQty = t.quantity - t.return_qty;
                     const price = parseInt(t.product_price || 0);
+                    const qty = parseInt(t.quantity || 0);
+                    const ret = parseInt(t.return_qty || 0);
 
-                    cell.sold_qty += netQty;
-                    cell.return_qty += t.return_qty;
-                    cell.revenue += netQty * price;
+                    cell.sold_qty += qty;
+                    cell.return_qty += ret;
+                    cell.revenue += qty * price;
 
-                    matrixMap[storeName].total_sold += netQty;
-                    matrixMap[storeName].total_revenue += netQty * price;
+                    matrixMap[storeName].total_sold += qty;
+                    matrixMap[storeName].total_revenue += qty * price;
                 }
             });
 
@@ -297,7 +301,7 @@ function app() {
                 stores: storesList,
                 products: activeProducts,
                 opportunities: opportunities.slice(0, 5),
-                highReturns: highReturns.slice(0, 5)
+                highReturns: highReturns.sort((a, b) => parseFloat(b.return_rate) - parseFloat(a.return_rate)).slice(0, 5)
             };
         },
 
@@ -507,8 +511,8 @@ function app() {
         },
         get reportReturnRate() {
             const total = this.reportStats.total_revenue || 0;
-            if (total === 0) return 0;
-            return ((this.reportReturnTotal / total) * 100).toFixed(1);
+            if (total === 0 && this.reportReturnTotal === 0) return 0;
+            return ((this.reportReturnTotal / (total + this.reportReturnTotal)) * 100).toFixed(1);
         },
 
         async loadReports() {
@@ -525,6 +529,8 @@ function app() {
             }
 
             if (this.notas.length === 0) await this.loadNotas();
+            if (this.stores.length === 0) await this.loadStores();
+            if (this.products.length === 0) await this.loadProducts();
             let filteredNotas = this.notas;
             if (this.reportDate) {
                 filteredNotas = this.notas.filter(n => n.note_date === this.reportDate);
@@ -543,7 +549,10 @@ function app() {
                 filteredNotas = this.notas.filter(n => n.note_date >= dateFrom);
             }
 
-            // Admin: selalu pakai data dari nota (lebih lengkap)
+            // Admin: override dinonaktifkan karena backend `/api/reports/stats` sekarang 
+            // sudah mengembalikan array transactions yang super lengkap (termasuk product_price, dsb),
+            // dan kita sudah bermigrasi dari `notas` ke `visits`.
+            /*
             if (this.user?.role === 'admin' && filteredNotas.length > 0) {
                 if (this.stores.length === 0) await this.loadStores();
                 if (this.distributors.length === 0) await this.loadDistributors();
@@ -581,6 +590,7 @@ function app() {
                         }));
                     });
             }
+            */
 
             // Kalkulasi statistik dari reportTransactions
             if (this.reportTransactions.length > 0) {
@@ -590,7 +600,7 @@ function app() {
                     const qty = parseInt(t.quantity || 0);
                     const ret = parseInt(t.return_qty || 0);
                     const price = parseInt(t.product_price || 0);
-                    totalRevenue += (qty - ret) * price;
+                    totalRevenue += qty * price;
                     txSet.add(t.sale_date + '-' + (t.store_id || t.store_name));
                 });
                 const count = txSet.size;

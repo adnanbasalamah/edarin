@@ -809,6 +809,7 @@
                         <table class="w-full text-sm">
                             <thead>
                                 <tr class="bg-[#f3f3f6] text-left text-xs font-medium text-[#424751] uppercase tracking-wider">
+                                    <th class="whitespace-nowrap px-4 py-3 font-mono text-center">No.</th>
                                     <th class="whitespace-nowrap px-4 py-3 font-mono">Nama</th>
                                     <th class="whitespace-nowrap px-4 py-3 font-mono">Pemilik</th>
                                     <th class="hidden whitespace-nowrap px-4 py-3 font-mono md:table-cell">Alamat</th>
@@ -818,8 +819,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="s in filteredStores" :key="s.id">
+                                <template x-for="(s, idx) in filteredStores" :key="s.id">
                                     <tr class="border-t border-[#e2e2e5]">
+                                        <td class="px-4 py-3 text-center text-[#424751] font-mono" x-text="idx + 1"></td>
                                         <td class="px-4 py-3 font-medium">
                                             <a :href="'#store-detail/' + s.id" @click.prevent="navigate('store-detail/' + s.id)" class="text-primary hover:underline min-h-[44px] flex items-center" x-text="s.name"></a>
                                         </td>
@@ -837,7 +839,7 @@
                                     </tr>
                                 </template>
                                 <tr x-show="stores.length === 0">
-                                    <td colspan="6" class="px-4 py-8 text-center text-sm text-[#424751]">Belum ada store.</td>
+                                    <td colspan="7" class="px-4 py-8 text-center text-sm text-[#424751]">Belum ada store.</td>
                                 </tr>
                             </tbody>
                         </table>
