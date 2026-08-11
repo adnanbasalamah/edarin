@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edarin-v3';
+const CACHE_NAME = 'edarin-v11';
 const ASSETS_TO_CACHE = [
     './index.html',
     './js/app.js',
