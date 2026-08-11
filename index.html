@@ -1667,6 +1667,7 @@
                                         <table class="w-full text-left border-collapse">
                                             <thead class="bg-[#f3f3f6] sticky top-0 z-10">
                                                 <tr>
+                                                    <th class="px-4 py-4 font-mono text-[11px] uppercase tracking-wider text-[#424751] text-center">No.</th>
                                                     <th @click="sortPerformanceTable('name')" class="px-6 py-4 font-mono text-[11px] uppercase tracking-wider text-[#424751] cursor-pointer hover:text-primary">Nama Toko</th>
                                                     <th @click="sortPerformanceTable('daily_avg_sales')" class="px-6 py-4 font-mono text-[11px] uppercase tracking-wider text-[#424751] cursor-pointer hover:text-primary text-right">Rata-rata Jualan</th>
                                                     <th @click="sortPerformanceTable('avg_return_pct')" class="px-6 py-4 font-mono text-[11px] uppercase tracking-wider text-[#424751] cursor-pointer hover:text-primary text-right">Retur (%)</th>
@@ -1675,22 +1676,23 @@
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-[#e2e2e5]/30">
-                                                <template x-for="store in filteredPerformanceStores" :key="store.id">
+                                                <template x-for="(store, idx) in filteredPerformanceStores" :key="store.id">
                                                     <tr @click="highlightStoreOnMap(store.id)" class="hover:bg-[#f3f3f6] transition-colors cursor-pointer">
+                                                        <td class="px-4 py-4 text-center text-[#424751] font-mono" x-text="idx + 1"></td>
                                                         <td class="px-6 py-4">
                                                             <div class="font-bold text-[#1a1c1e]" x-text="store.name"></div>
                                                             <div class="text-xs text-[#424751]" x-text="store.address"></div>
                                                         </td>
                                                         <td class="px-6 py-4 font-mono text-primary font-bold text-right" x-html="formatRupiah(store.daily_avg_sales)"></td>
                                                         <td class="px-6 py-4 text-right">
-                                                            <span class="font-medium" :class="store.avg_return_pct <= 2 ? 'text-[#006e1f]' : store.avg_return_pct > 4 ? 'text-[#ba1a1a]' : 'text-[#424751]'" x-text="store.avg_return_pct + '%'"></span>
+                                                            <span class="font-medium" :class="store.avg_return_pct <= 2 ? 'text-[#006e1f]' : store.avg_return_pct > 4 ? 'text-[#ba1a1a]' : 'text-[#424751]'" x-text="parseFloat(store.avg_return_pct).toFixed(2) + '%'"></span>
                                                         </td>
                                                         <td class="px-6 py-4 text-xs text-[#424751]" x-text="formatDate(store.last_visit)"></td>
                                                         <td class="px-6 py-4 font-mono font-bold text-right" x-html="formatRupiah(store.total_monthly_sales)"></td>
                                                     </tr>
                                                 </template>
                                                 <tr x-show="!filteredPerformanceStores.length">
-                                                    <td colspan="5" class="px-6 py-8 text-center text-sm text-[#424751]">Tidak ada toko untuk sales person ini.</td>
+                                                    <td colspan="6" class="px-6 py-8 text-center text-sm text-[#424751]">Tidak ada toko untuk sales person ini.</td>
                                                 </tr>
                                             </tbody>
                                         </table>

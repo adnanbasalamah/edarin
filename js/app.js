@@ -1873,7 +1873,7 @@ function app() {
 
                 const marker = L.marker([lat, lng], { icon }).addTo(this.performanceMap);
                 marker._storeId = store.id;
-                const popupContent = '<strong>' + store.name + '</strong><br>Rata-rata Jualan: Rp ' + store.daily_avg_sales.toLocaleString('id-ID') + '<br>Retur: ' + store.avg_return_pct + '%';
+                const popupContent = '<strong>' + store.name + '</strong><br>Rata-rata Jualan: Rp ' + store.daily_avg_sales.toLocaleString('id-ID') + '<br>Retur: ' + parseFloat(store.avg_return_pct).toFixed(2) + '%';
                 marker.bindPopup(popupContent);
                 bounds.push([lat, lng]);
                 this._performanceMarkers.push(marker);
